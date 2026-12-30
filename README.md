@@ -109,6 +109,9 @@ For ESP32/BiBoard (current-gen hardware), see [OpenCatESP32](https://github.com/
 
 ## Setup
 
+For Windows local setup, a hardware-free example, and robot connection steps,
+see the [local usage guide](LOCAL_USAGE_GUIDE.md).
+
 Full documentation: [Petoi Doc Center](https://docs.petoi.com)
 The following steps give you a brief walk-through, but may miss detailed tips and illustrative pictures. 
 
