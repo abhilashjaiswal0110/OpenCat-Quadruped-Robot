@@ -110,7 +110,9 @@ For ESP32/BiBoard (current-gen hardware), see [OpenCatESP32](https://github.com/
 ## Setup
 
 For Windows local setup, a hardware-free example, and robot connection steps,
-see the [local usage guide](LOCAL_USAGE_GUIDE.md).
+see the [local usage guide](LOCAL_USAGE_GUIDE.md). For AI agent instructions
+and reusable simulator/sim-to-real workflows, see [AGENTS.md](AGENTS.md) and
+[SKILLS.md](SKILLS.md).
 
 Full documentation: [Petoi Doc Center](https://docs.petoi.com)
 The following steps give you a brief walk-through, but may miss detailed tips and illustrative pictures. 
