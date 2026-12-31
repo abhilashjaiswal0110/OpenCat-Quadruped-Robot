@@ -8,16 +8,23 @@ from .adapter import (
     SimulatorConfig,
     TelemetrySample,
     compute_pose_metrics,
+    expected_ack_tokens,
+    normalize_angle_delta_deg,
 )
 from .report import SuiteReport, UseCaseResult, format_markdown_report, save_reports
 from .usecases import (
     run_acrobatics_and_recovery,
+    run_advanced_usecases,
     run_all_usecases,
+    run_closed_loop_navigation,
+    run_confined_space_inspection,
+    run_fault_injection_and_self_righting,
     run_gait_benchmark,
     run_joint_articulation_sweep,
     run_patrol_inspection_mission,
     run_posture_stability_suite,
     run_repo_example_on_simulator,
+    run_terrain_adaptation_and_payload_stance,
 )
 
 __all__ = [
@@ -30,13 +37,20 @@ __all__ = [
     "TelemetrySample",
     "UseCaseResult",
     "compute_pose_metrics",
+    "expected_ack_tokens",
     "format_markdown_report",
+    "normalize_angle_delta_deg",
     "run_acrobatics_and_recovery",
+    "run_advanced_usecases",
     "run_all_usecases",
+    "run_closed_loop_navigation",
+    "run_confined_space_inspection",
+    "run_fault_injection_and_self_righting",
     "run_gait_benchmark",
     "run_joint_articulation_sweep",
     "run_patrol_inspection_mission",
     "run_posture_stability_suite",
     "run_repo_example_on_simulator",
+    "run_terrain_adaptation_and_payload_stance",
     "save_reports",
 ]
