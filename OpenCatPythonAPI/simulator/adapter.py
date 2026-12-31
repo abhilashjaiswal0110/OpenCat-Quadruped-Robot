@@ -124,7 +124,7 @@ def compute_pose_metrics(q: Sequence[float]) -> PoseMetrics:
     )
 
 
-def _normalize_angle_delta_deg(delta: float) -> float:
+def normalize_angle_delta_deg(delta: float) -> float:
     """Wrap an angle difference into [-180, 180]."""
     while delta > 180.0:
         delta -= 360.0
@@ -133,35 +133,48 @@ def _normalize_angle_delta_deg(delta: float) -> float:
     return delta
 
 
-def expected_ack_token(command: str) -> Optional[str]:
-    """Infer the expected serial acknowledgment token for an OpenCat command."""
+_normalize_angle_delta_deg = normalize_angle_delta_deg
+
+
+def expected_ack_tokens(command: str) -> tuple[str, ...]:
+    """Return acceptable serial acknowledgment tokens for an OpenCat command."""
     cmd = command.strip()
     if not cmd:
-        return None
+        return ()
     if cmd.startswith("k") and len(cmd) > 1:
         skill = cmd[1:]
-        # Right-hand mirrored gaits echo the left-hand base name on ESP32 firmware
+        # Right-hand mirrored gaits may echo either the left-hand base name
+        # (e.g. kvtR -> vtL) or their own skill name (e.g. kwkR -> Skill Name: wkR).
         if len(skill) > 1 and skill.endswith("R"):
-            return skill[:-1] + "L"
-        return skill
+            return (skill[:-1] + "L", skill)
+        return (skill,)
     if cmd == "d":
-        return "rest"
+        return ("rest",)
     if cmd[0] in ("m", "i", "b", "c", "g"):
-        return cmd[0]
-    return cmd[0]
+        return (cmd[0],)
+    return (cmd[0],)
 
 
-def _serial_acknowledges(raw_delta: str, ack_target: str) -> bool:
-    """Return True if raw_delta contains ack_target as a standalone line or token."""
-    target = ack_target.strip().lower()
-    if not target:
+def expected_ack_token(command: str) -> Optional[str]:
+    """Infer the primary expected serial acknowledgment token for an OpenCat command."""
+    tokens = expected_ack_tokens(command)
+    return tokens[0] if tokens else None
+
+
+def _serial_acknowledges(raw_delta: str, ack_target: str | Sequence[str]) -> bool:
+    """Return True if raw_delta contains any target token as a standalone line or word."""
+    targets = (ack_target,) if isinstance(ack_target, str) else tuple(ack_target)
+    normalized = [t.strip().lower() for t in targets if t and t.strip()]
+    if not normalized:
         return True
     for line in _clean_serial_lines(raw_delta):
         lower = line.lower()
-        if lower == target:
-            return True
-        if len(target) > 1 and target in lower.split():
-            return True
+        words = lower.split()
+        for target in normalized:
+            if lower == target:
+                return True
+            if len(target) > 1 and target in words:
+                return True
     return False
 
 
@@ -350,6 +363,7 @@ class BittleXSimulatorAdapter:
         expected_ack: Optional[str] = None,
         timeout_s: Optional[float] = None,
         sample_interval_s: float = 0.2,
+        stop_when: Optional[Callable[[TelemetrySample], bool]] = None,
     ) -> CommandResult:
         """Send an OpenCat serial command and measure ack latency, motion, and stability."""
         page = self._require_page()
@@ -357,7 +371,10 @@ class BittleXSimulatorAdapter:
         if not cmd:
             raise ValueError("Command must be a non-empty string.")
 
-        ack_target = expected_ack if expected_ack is not None else expected_ack_token(cmd)
+        ack_targets = (
+            (expected_ack,) if expected_ack is not None else expected_ack_tokens(cmd)
+        )
+        ack_target = ack_targets[0] if ack_targets else None
         ack_timeout = timeout_s if timeout_s is not None else self.config.command_timeout_s
 
         serial_before = self.read_serial_log()
@@ -370,7 +387,7 @@ class BittleXSimulatorAdapter:
         serial_input.press("Enter")
 
         samples: list[TelemetrySample] = [start_sample]
-        acknowledged = ack_target is None
+        acknowledged = not ack_targets
         ack_wall_time_s: Optional[float] = None
 
         # Phase 1: wait for serial acknowledgment (while sampling telemetry)
@@ -379,16 +396,21 @@ class BittleXSimulatorAdapter:
             self._sleep(min(sample_interval_s, self.config.poll_interval_s))
             samples.append(self.sample_telemetry())
             delta_serial = self.read_serial_log()[mark:]
-            if ack_target and _serial_acknowledges(delta_serial, ack_target):
+            if ack_targets and _serial_acknowledges(delta_serial, ack_targets):
                 acknowledged = True
                 ack_wall_time_s = self._clock() - t0
                 break
 
-        # Phase 2: observe motion for observe_s seconds while sampling telemetry
+        # Phase 2: observe motion for observe_s seconds (or until stop_when triggers)
         observe_deadline = self._clock() + max(0.0, observe_s)
         while self._clock() < observe_deadline:
+            if stop_when is not None and stop_when(samples[-1]):
+                break
             self._sleep(sample_interval_s)
-            samples.append(self.sample_telemetry())
+            sample = self.sample_telemetry()
+            samples.append(sample)
+            if stop_when is not None and stop_when(sample):
+                break
 
         end_sample = self.sample_telemetry()
         samples.append(end_sample)

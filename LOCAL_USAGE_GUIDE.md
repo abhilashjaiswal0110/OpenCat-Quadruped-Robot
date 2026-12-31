@@ -210,7 +210,10 @@ From the repository root:
 # Run this repository's unmodified petoiRobotExample.py directly on the live simulator
 & .\.venv\Scripts\python.exe .\OpenCatPythonAPI\simulator\run_demo.py --suite repo-example --headed
 
-# Run all 6 robotic use-case suites (repo-example, posture, joints, gait, recovery, mission)
+# Run all 4 advanced real-world robotic use cases (live browser window)
+& .\.venv\Scripts\python.exe .\OpenCatPythonAPI\simulator\run_demo.py --suite advanced --headed --md-out .\simulator-report.md --json-out .\simulator-report.json
+
+# Run all 10 robotic use-case suites (baseline + advanced)
 & .\.venv\Scripts\python.exe .\OpenCatPythonAPI\simulator\run_demo.py --suite all --md-out .\simulator-report.md
 ```
 
@@ -222,6 +225,11 @@ Available suites:
 - `gait`: Forward walk (`kwkF`), trot (`ktrF`), and spin turns (`kvtL`, `kvtR`) with displacement and yaw metrics.
 - `recovery`: Expressive/dynamic behaviors (`khi`, `kpu`) plus recovery (`krc`) and upright validation.
 - `mission`: End-to-end patrol, halt, left/right head inspection scan, greet, sit standby, and rest.
+- `nav`: Closed-loop L-shaped corridor navigation using live yaw telemetry feedback (`kwkF`, `kvtL`/`kvtR`).
+- `confined`: Low-clearance crawl entry (`kcrF`), ground/panoramic inspection (`ksnf`, `kck`, head scan), and reverse extraction (`kbk`).
+- `fault-recovery`: Roll disturbance injection (`krl`), attitude-loss verification, closed-loop self-righting (`krc`), and post-fault walk verification.
+- `terrain`: Multi-gait terrain adaptation (`kcrF`, `kwkF`, `kwkL`, `kwkR`, `ktrF`), braced payload table stance (`ktbl`), audio status tone, and rest.
+- `advanced`: Runs all 4 advanced real-world suites (`nav`, `confined`, `fault-recovery`, `terrain`).
 
 Run the unit test suite (no browser required):
 
